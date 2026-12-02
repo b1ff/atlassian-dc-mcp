@@ -6,7 +6,7 @@ interface BitbucketUserLinks {
 
 interface BitbucketUser {
   name: string;
-  emailAddress: string;
+  emailAddress?: string;
   active: boolean;
   displayName: string;
   id: number;
@@ -183,7 +183,7 @@ function isBitbucketUser(obj: unknown): obj is BitbucketUser {
     typeof obj === 'object' &&
     obj !== null &&
     typeof (obj as any).name === 'string' &&
-    typeof (obj as any).emailAddress === 'string' &&
+    ((obj as any).emailAddress === undefined || typeof (obj as any).emailAddress === 'string') &&
     typeof (obj as any).active === 'boolean' &&
     typeof (obj as any).displayName === 'string' &&
     typeof (obj as any).id === 'number' &&
