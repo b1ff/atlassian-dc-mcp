@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.43.4](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.2...v0.43.4) (2026-12-12)
+
+### Bug Fixes
+
+* **bitbucket:** keep PR comments and activities by service users ([a3beec0](https://github.com/b1ff/atlassian-dc-mcp/commit/a3beec064b87cfe6056e637cc7106589972b5648))
+* **bitbucket:** preserve pagination fields in compact/summary output ([9499d75](https://github.com/b1ff/atlassian-dc-mcp/commit/9499d75a623b2d6552959dbcf332145203db8da6))
+* **bitbucket:** publish pending comments when submitting a review ([62f8c1d](https://github.com/b1ff/atlassian-dc-mcp/commit/62f8c1d06ca16a2491232fea6c2982de3598b817))
+* **release:** align versions with npm and retry duplicate provenance entries ([5e3fc92](https://github.com/b1ff/atlassian-dc-mcp/commit/5e3fc92be6f9e1e6c1eeafc62ad40b8f1c4ddf14))
+
+
 ## [0.43.2](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.1...v0.43.2) (2026-11-01)
 
 ### Bug Fixes
