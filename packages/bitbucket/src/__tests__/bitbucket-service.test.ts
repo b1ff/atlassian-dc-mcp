@@ -22,6 +22,7 @@ jest.mock('../bitbucket-client/index.js', () => ({
     create: jest.fn(),
     update: jest.fn(),
     updateStatus: jest.fn(),
+    finishReview: jest.fn(),
     getPage: jest.fn(),
     getReviewers: jest.fn(),
     get3: jest.fn(),
@@ -2960,91 +2961,56 @@ describe('BitbucketService', () => {
   describe('submitPullRequestReview', () => {
     const mockUserSlug = 'test-user';
 
-    it('should submit a NEEDS_WORK review and call updateStatus with correct args', async () => {
-      const mockParticipant = {
-        user: { name: mockUserSlug },
-        role: 'REVIEWER',
-        status: 'NEEDS_WORK'
-      };
-      (PullRequestsService.updateStatus as jest.Mock).mockResolvedValue(mockParticipant);
+    it('publishes drafts and sets the verdict against the reviewed commit', async () => {
+      (PullRequestsService.finishReview as jest.Mock).mockResolvedValueOnce(2);
 
       const result = await bitbucketService.submitPullRequestReview(
-        mockProjectKey,
-        mockRepositorySlug,
-        mockPullRequestId,
-        mockUserSlug,
-        'NEEDS_WORK'
+        'test', 'TEST-REPO', mockPullRequestId, mockUserSlug, 'NEEDS_WORK', 'abc123'
       );
 
-      expect(result.success).toBe(true);
-      expect(result.data).toBe(mockParticipant);
-      expect(PullRequestsService.updateStatus).toHaveBeenCalledWith(
-        mockProjectKey,
-        mockUserSlug,
-        mockPullRequestId,
-        mockRepositorySlug,
-        { status: 'NEEDS_WORK' }
+      expect(PullRequestsService.finishReview).toHaveBeenCalledWith(
+        mockProjectKey, mockPullRequestId, mockRepositorySlug, undefined,
+        { participantStatus: 'NEEDS_WORK', lastReviewedCommit: 'abc123' }
       );
+      expect(result).toEqual({ success: true, data: 2 });
+      expect(PullRequestsService.updateStatus).not.toHaveBeenCalled();
     });
 
-    it('should submit an APPROVED review', async () => {
-      const mockParticipant = { user: { name: mockUserSlug }, status: 'APPROVED' };
-      (PullRequestsService.updateStatus as jest.Mock).mockResolvedValue(mockParticipant);
+    it('accepts zero published comments without a second write', async () => {
+      (PullRequestsService.finishReview as jest.Mock).mockResolvedValueOnce(0);
+      const result = await bitbucketService.submitPullRequestReview(
+        mockProjectKey, mockRepositorySlug, mockPullRequestId, mockUserSlug, 'APPROVED'
+      );
+      expect(PullRequestsService.finishReview).toHaveBeenCalledWith(
+        mockProjectKey, mockPullRequestId, mockRepositorySlug, undefined, { participantStatus: 'APPROVED' }
+      );
+      expect(result.data).toBe(0);
+      expect(PullRequestsService.updateStatus).not.toHaveBeenCalled();
+    });
+
+    it('falls back to a verdict when there is no pending review', async () => {
+      (PullRequestsService.finishReview as jest.Mock).mockRejectedValueOnce({ status: 404 });
+      const participant = { status: 'UNAPPROVED' };
+      (PullRequestsService.updateStatus as jest.Mock).mockResolvedValueOnce(participant);
 
       const result = await bitbucketService.submitPullRequestReview(
-        mockProjectKey,
-        mockRepositorySlug,
-        mockPullRequestId,
-        mockUserSlug,
-        'APPROVED'
+        mockProjectKey, mockRepositorySlug, mockPullRequestId, mockUserSlug, 'UNAPPROVED', 'abc123'
       );
-
-      expect(result.success).toBe(true);
       expect(PullRequestsService.updateStatus).toHaveBeenCalledWith(
-        mockProjectKey,
-        mockUserSlug,
-        mockPullRequestId,
-        mockRepositorySlug,
-        { status: 'APPROVED' }
+        mockProjectKey, mockUserSlug, mockPullRequestId, mockRepositorySlug,
+        { status: 'UNAPPROVED', lastReviewedCommit: 'abc123' }
       );
+      expect(result.data).toBe(participant);
     });
 
-    it('should include lastReviewedCommit when provided', async () => {
-      const mockParticipant = { user: { name: mockUserSlug }, status: 'NEEDS_WORK' };
-      (PullRequestsService.updateStatus as jest.Mock).mockResolvedValue(mockParticipant);
-
-      await bitbucketService.submitPullRequestReview(
-        mockProjectKey,
-        mockRepositorySlug,
-        mockPullRequestId,
-        mockUserSlug,
-        'NEEDS_WORK',
-        'abc123def456'
-      );
-
-      expect(PullRequestsService.updateStatus).toHaveBeenCalledWith(
-        mockProjectKey,
-        mockUserSlug,
-        mockPullRequestId,
-        mockRepositorySlug,
-        { status: 'NEEDS_WORK', lastReviewedCommit: 'abc123def456' }
-      );
-    });
-
-    it('should handle API errors gracefully', async () => {
-      const mockError = new Error('Forbidden');
-      (PullRequestsService.updateStatus as jest.Mock).mockRejectedValue(mockError);
-
+    it.each([403, 409])('does not retry a failed review with status %i', async status => {
+      (PullRequestsService.finishReview as jest.Mock).mockRejectedValueOnce({ status, body: {}, statusText: 'Failed' });
       const result = await bitbucketService.submitPullRequestReview(
-        mockProjectKey,
-        mockRepositorySlug,
-        mockPullRequestId,
-        mockUserSlug,
-        'APPROVED'
+        mockProjectKey, mockRepositorySlug, mockPullRequestId, mockUserSlug, 'APPROVED'
       );
-
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Forbidden');
+      expect(result.error).toContain(String(status));
+      expect(PullRequestsService.updateStatus).not.toHaveBeenCalled();
     });
   });
 
