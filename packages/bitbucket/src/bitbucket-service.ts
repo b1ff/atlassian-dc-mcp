@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { OpenAPI, ProjectService, PullRequestsService, RepositoryService } from './bitbucket-client/index.js';
+import { RestPullRequestAssignStatusRequest } from './bitbucket-client/models/RestPullRequestAssignStatusRequest.js';
 import { request as __request } from './bitbucket-client/core/request.js';
 import { type ApiErrorResponse, handleApiOperation, resolveOpenApiBase } from '@atlassian-dc-mcp/common';
 import { simplifyInboxPullRequests } from './inbox-pr-mapper.js';
@@ -712,7 +713,7 @@ export class BitbucketService {
    * @param userSlug The username/slug of the reviewer submitting the review (the PAT token owner).
    * @param status The review verdict: 'APPROVED', 'NEEDS_WORK', or 'UNAPPROVED'
    * @param lastReviewedCommit Optional last reviewed commit hash (for tracking review progress)
-   * @returns Promise with updated participant data
+   * @returns Published comment count, or participant data for a verdict without a pending review
    */
   async submitPullRequestReview(
     projectKey: string,
@@ -724,19 +725,25 @@ export class BitbucketService {
   ) {
     projectKey = projectKey.toUpperCase();
     repositorySlug = repositorySlug.toLowerCase();
-    const requestBody: any = {
-      status,
-      ...(lastReviewedCommit ? { lastReviewedCommit } : {})
-    };
+    const commit = lastReviewedCommit ? { lastReviewedCommit } : {};
 
     return handleApiOperation(
-      () => PullRequestsService.updateStatus(
-        projectKey,
-        userSlug,
-        pullRequestId,
-        repositorySlug,
-        requestBody
-      ),
+      async () => {
+        try {
+          return await PullRequestsService.finishReview(
+            projectKey, pullRequestId, repositorySlug, undefined, { participantStatus: status, ...commit }
+          );
+        } catch (error) {
+          // Bitbucket returns 404 when the authenticated user has no pending review.
+          if (!error || typeof error !== 'object' || !('status' in error) || error.status !== 404) {
+            throw error;
+          }
+          return PullRequestsService.updateStatus(
+            projectKey, userSlug, pullRequestId, repositorySlug,
+            { status: RestPullRequestAssignStatusRequest.status[status], ...commit }
+          );
+        }
+      },
       'Error submitting pull request review'
     );
   }
