@@ -1,6 +1,7 @@
 import { File } from 'node:buffer';
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
+import { VisibilityJsonBean } from './jira-client/models/VisibilityJsonBean.js';
 import { z } from 'zod';
 import {
   DEFAULT_MAX_ATTACHMENT_BYTES,
@@ -99,13 +100,13 @@ export class JiraService {
     );
   }
 
-  async postIssueComment(issueKey: string, comment: string) {
-    return handleApiOperation(() => IssueService.addComment(issueKey, undefined, { body: comment }), 'Error posting issue comment');
+  async postIssueComment(issueKey: string, comment: string, visibility?: z.infer<typeof commentVisibility>) {
+    return handleApiOperation(() => IssueService.addComment(issueKey, undefined, { body: comment, ...(visibility && { visibility }) }), 'Error posting issue comment');
   }
 
-  async updateIssueComment(issueKey: string, commentId: string, comment: string) {
+  async updateIssueComment(issueKey: string, commentId: string, comment: string, visibility?: z.infer<typeof commentVisibility>) {
     return handleApiOperation(
-      () => IssueService.updateComment(issueKey, commentId, undefined, { body: comment }),
+      () => IssueService.updateComment(issueKey, commentId, undefined, { body: comment, ...(visibility && { visibility }) }),
       'Error updating issue comment'
     );
   }
@@ -384,6 +385,11 @@ export class JiraService {
   }
 }
 
+const commentVisibility = z.object({
+  type: z.nativeEnum(VisibilityJsonBean.type),
+  value: z.string().trim().min(1).describe("Project role or group name")
+}).optional().describe("Restrict the comment to a project role or group. Omit for default visibility on creation or to preserve visibility on update.");
+
 export const jiraToolSchemas = {
   searchIssues: {
     jql: z.string().describe("JQL query string"),
@@ -405,12 +411,14 @@ export const jiraToolSchemas = {
   },
   postIssueComment: {
     issueKey: z.string().describe("JIRA issue key (e.g., PROJ-123)"),
-    comment: z.string().describe("Comment text in the format suitable for JIRA DATA CENTER edition (JIRA Wiki Markup).")
+    comment: z.string().describe("Comment text in the format suitable for JIRA DATA CENTER edition (JIRA Wiki Markup)."),
+    visibility: commentVisibility
   },
   updateIssueComment: {
     issueKey: z.string().describe("JIRA issue key (e.g., PROJ-123)"),
     commentId: z.string().describe("The id of the comment to update. Comment ids can be found via jira_getIssueComments."),
-    comment: z.string().describe("New comment text that replaces the existing body, in the format suitable for JIRA DATA CENTER edition (JIRA Wiki Markup).")
+    comment: z.string().describe("New comment text that replaces the existing body, in the format suitable for JIRA DATA CENTER edition (JIRA Wiki Markup)."),
+    visibility: commentVisibility
   },
   createIssue: {
     projectId: z.string().describe("Project key (despite the parameter name, e.g. TEST)"),

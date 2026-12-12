@@ -85,8 +85,8 @@ server.tool(
   "jira_postIssueComment",
   `Post a comment on a JIRA issue in the ${jiraInstanceType}`,
   jiraToolSchemas.postIssueComment,
-  async ({ issueKey, comment }) => {
-    const result = await jiraService.postIssueComment(issueKey, comment);
+  async ({ issueKey, comment, visibility }) => {
+    const result = await jiraService.postIssueComment(issueKey, comment, visibility);
     return formatToolResponse(result);
   }
 )
@@ -95,8 +95,8 @@ server.tool(
   "jira_updateIssueComment",
   `Update the body of an existing comment on a JIRA issue in the ${jiraInstanceType}. Use jira_getIssueComments to find the comment id.`,
   jiraToolSchemas.updateIssueComment,
-  async ({ issueKey, commentId, comment }) => {
-    const result = await jiraService.updateIssueComment(issueKey, commentId, comment);
+  async ({ issueKey, commentId, comment, visibility }) => {
+    const result = await jiraService.updateIssueComment(issueKey, commentId, comment, visibility);
     return formatToolResponse(result);
   }
 )
