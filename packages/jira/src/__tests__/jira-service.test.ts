@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { initializeRuntimeConfig } from '@atlassian-dc-mcp/common';
-import { JiraService } from '../jira-service.js';
+import { JiraService, jiraToolSchemas } from '../jira-service.js';
 import { IssueLinkService, IssueLinkTypeService, IssueService, MyselfService, OpenAPI, ProjectService, SearchService } from '../jira-client/index.js';
 import { request as __request } from '../jira-client/core/request.js';
 
@@ -205,6 +205,31 @@ describe('JiraService', () => {
 
       expect(result.data).toMatchObject({ total: 30, maxResults: 25, isLast: false });
       expect(result.data?.values).toHaveLength(25);
+    });
+  });
+
+  describe('comment visibility', () => {
+    it('restricts a new comment to a role', async () => {
+      const visibility = jiraToolSchemas.postIssueComment.visibility.parse({ type: 'role', value: 'Developers' });
+      await jiraService.postIssueComment(mockIssueKey, 'Internal', visibility);
+      expect(IssueService.addComment).toHaveBeenCalledWith(mockIssueKey, undefined, { body: 'Internal', visibility });
+    });
+
+    it('leaves new comments unrestricted by default', async () => {
+      await jiraService.postIssueComment(mockIssueKey, 'Public');
+      expect(IssueService.addComment).toHaveBeenCalledWith(mockIssueKey, undefined, { body: 'Public' });
+    });
+
+    it('restricts an edited comment to a group', async () => {
+      const visibility = jiraToolSchemas.updateIssueComment.visibility.parse({ type: 'group', value: 'support' });
+      await jiraService.updateIssueComment(mockIssueKey, '10500', 'Internal', visibility);
+      expect(IssueService.updateComment).toHaveBeenCalledWith(mockIssueKey, '10500', undefined, { body: 'Internal', visibility });
+    });
+
+    it('rejects invalid restrictions', () => {
+      const { visibility } = jiraToolSchemas.postIssueComment;
+      expect(visibility.safeParse({ type: 'user', value: 'alice' }).success).toBe(false);
+      expect(visibility.safeParse({ type: 'role', value: ' ' }).success).toBe(false);
     });
   });
 
