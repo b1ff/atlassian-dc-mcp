@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.43.5](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.4...v0.43.5) (2026-12-12)
+
+### Bug Fixes
+
+* **ci:** retry MCP registration independently while npm versions propagate ([f95ca5f](https://github.com/b1ff/atlassian-dc-mcp/commit/f95ca5f4e80cfd312e021a242802100f5d4ac42b))
+
+
 ## [0.43.4](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.2...v0.43.4) (2026-12-12)
 
 ### Bug Fixes
