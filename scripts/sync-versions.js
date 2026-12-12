@@ -3,7 +3,9 @@
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
-const packages = ['jira', 'confluence', 'bitbucket'];
+const supported = ['jira', 'confluence', 'bitbucket'];
+const packages = process.argv.length > 2 ? process.argv.slice(2) : supported;
+if (packages.some(pkg => !supported.includes(pkg))) throw new Error('Unsupported package');
 
 console.log('Syncing versions between package.json and server.json files...');
 
