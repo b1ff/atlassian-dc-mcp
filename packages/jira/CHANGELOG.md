@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.44.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.5...v0.44.0) (2026-12-12)
+
+### Features
+
+* **jira:** support role and group visibility on issue comments ([2ff015f](https://github.com/b1ff/atlassian-dc-mcp/commit/2ff015fef3d6aa2d7270bd2335aaccc82eaa898c))
+
+
 ## [0.43.5](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.4...v0.43.5) (2026-12-12)
 
 **Note:** Version bump only for package @atlassian-dc-mcp/jira
