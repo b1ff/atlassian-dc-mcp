@@ -8,6 +8,7 @@ import { cleanCodeSearchSnippets, describeUnhonoredQuery } from './code-search-m
 import { CompareDiffResponse, formatCompareDiffAsUnified } from './compare-diff-mapper.js';
 import { BITBUCKET_PRODUCT, getDefaultPageSize, getMissingConfig } from './config.js';
 import { fetchPullRequestBuilds } from './pr-builds.js';
+import { uploadRepositoryAttachment, type UploadAttachmentParams } from './repo-attachments.js';
 import { fetchMergeability, mergePullRequest, type MergePullRequestParams } from './pr-merge.js';
 import {
   declinePullRequest,
@@ -628,6 +629,21 @@ export class BitbucketService {
    */
   async getPullRequestBuilds(projectKey: string, repositorySlug: string, pullRequestId: string) {
     return fetchPullRequestBuilds(projectKey.toUpperCase(), repositorySlug.toLowerCase(), pullRequestId);
+  }
+
+  /**
+   * Upload a local file as a repository attachment, to be referenced from a pull request
+   * description or comment through the returned markdown.
+   * @param params.sourcePath Path relative to an operator-configured upload root
+   * @param params.uploadSide Resolved upload gateway (roots, size limit, enabled flag)
+   * @param params.filename Optional override for the attachment filename
+   */
+  async uploadAttachment(params: UploadAttachmentParams) {
+    return uploadRepositoryAttachment({
+      ...params,
+      projectKey: params.projectKey.toUpperCase(),
+      repositorySlug: params.repositorySlug.toLowerCase(),
+    });
   }
 
   /**
@@ -1408,6 +1424,12 @@ export const bitbucketToolSchemas = {
     projectKey: z.string().describe("The project key"),
     repositorySlug: z.string().describe("The repository slug"),
     pullRequestId: z.string().describe("The pull request ID")
+  },
+  uploadAttachment: {
+    projectKey: z.string().describe("The project key"),
+    repositorySlug: z.string().describe("The repository slug of the pull request the file is for"),
+    sourcePath: z.string().describe("Path to the file to upload, relative to a server-configured attachment upload directory. Absolute paths and '..' segments are rejected; symlinks and non-regular files are refused."),
+    filename: z.string().optional().describe("Override for the attachment filename (defaults to the basename of sourcePath). It is also the link text of the returned markdown.")
   },
   mergePullRequest: {
     projectKey: z.string().describe("The project key"),
