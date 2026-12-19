@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.46.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.45.0...v0.46.0) (2026-12-19)
+
+**Note:** Version bump only for package @atlassian-dc-mcp/common
+
+
+
+
+
 # [0.45.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.44.0...v0.45.0) (2026-12-19)
 
 **Note:** Version bump only for package @atlassian-dc-mcp/common
