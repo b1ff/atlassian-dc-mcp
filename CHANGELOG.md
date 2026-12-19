@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.45.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.44.0...v0.45.0) (2026-12-19)
+
+### Features
+
+* **bitbucket:** add bitbucket_uploadAttachment tool ([9035ba6](https://github.com/b1ff/atlassian-dc-mcp/commit/9035ba6fcd8949a49312b4f335d186f142ba055d))
+
+
 # [0.44.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.5...v0.44.0) (2026-12-12)
 
 ### Features
