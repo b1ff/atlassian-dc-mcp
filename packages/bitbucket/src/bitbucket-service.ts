@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { OpenAPI, ProjectService, PullRequestsService, RepositoryService } from './bitbucket-client/index.js';
+import { RestPullRequestAssignStatusRequest } from './bitbucket-client/models/RestPullRequestAssignStatusRequest.js';
 import { request as __request } from './bitbucket-client/core/request.js';
 import { type ApiErrorResponse, handleApiOperation, resolveOpenApiBase } from '@atlassian-dc-mcp/common';
 import { simplifyInboxPullRequests } from './inbox-pr-mapper.js';
@@ -7,6 +8,7 @@ import { cleanCodeSearchSnippets, describeUnhonoredQuery } from './code-search-m
 import { CompareDiffResponse, formatCompareDiffAsUnified } from './compare-diff-mapper.js';
 import { BITBUCKET_PRODUCT, getDefaultPageSize, getMissingConfig } from './config.js';
 import { fetchPullRequestBuilds } from './pr-builds.js';
+import { uploadRepositoryAttachment, type UploadAttachmentParams } from './repo-attachments.js';
 import { fetchMergeability, mergePullRequest, type MergePullRequestParams } from './pr-merge.js';
 import {
   declinePullRequest,
@@ -630,6 +632,21 @@ export class BitbucketService {
   }
 
   /**
+   * Upload a local file as a repository attachment, to be referenced from a pull request
+   * description or comment through the returned markdown.
+   * @param params.sourcePath Path relative to an operator-configured upload root
+   * @param params.uploadSide Resolved upload gateway (roots, size limit, enabled flag)
+   * @param params.filename Optional override for the attachment filename
+   */
+  async uploadAttachment(params: UploadAttachmentParams) {
+    return uploadRepositoryAttachment({
+      ...params,
+      projectKey: params.projectKey.toUpperCase(),
+      repositorySlug: params.repositorySlug.toLowerCase(),
+    });
+  }
+
+  /**
    * Merge a pull request. Only permitted for repositories (and target branches) the operator
    * allowed through the merge gateway; see merge-gateway.ts. A conflicted or vetoed pull
    * request is refused before the merge request is sent.
@@ -712,7 +729,7 @@ export class BitbucketService {
    * @param userSlug The username/slug of the reviewer submitting the review (the PAT token owner).
    * @param status The review verdict: 'APPROVED', 'NEEDS_WORK', or 'UNAPPROVED'
    * @param lastReviewedCommit Optional last reviewed commit hash (for tracking review progress)
-   * @returns Promise with updated participant data
+   * @returns Published comment count, or participant data for a verdict without a pending review
    */
   async submitPullRequestReview(
     projectKey: string,
@@ -724,19 +741,25 @@ export class BitbucketService {
   ) {
     projectKey = projectKey.toUpperCase();
     repositorySlug = repositorySlug.toLowerCase();
-    const requestBody: any = {
-      status,
-      ...(lastReviewedCommit ? { lastReviewedCommit } : {})
-    };
+    const commit = lastReviewedCommit ? { lastReviewedCommit } : {};
 
     return handleApiOperation(
-      () => PullRequestsService.updateStatus(
-        projectKey,
-        userSlug,
-        pullRequestId,
-        repositorySlug,
-        requestBody
-      ),
+      async () => {
+        try {
+          return await PullRequestsService.finishReview(
+            projectKey, pullRequestId, repositorySlug, undefined, { participantStatus: status, ...commit }
+          );
+        } catch (error) {
+          // Bitbucket returns 404 when the authenticated user has no pending review.
+          if (!error || typeof error !== 'object' || !('status' in error) || error.status !== 404) {
+            throw error;
+          }
+          return PullRequestsService.updateStatus(
+            projectKey, userSlug, pullRequestId, repositorySlug,
+            { status: RestPullRequestAssignStatusRequest.status[status], ...commit }
+          );
+        }
+      },
       'Error submitting pull request review'
     );
   }
@@ -1401,6 +1424,12 @@ export const bitbucketToolSchemas = {
     projectKey: z.string().describe("The project key"),
     repositorySlug: z.string().describe("The repository slug"),
     pullRequestId: z.string().describe("The pull request ID")
+  },
+  uploadAttachment: {
+    projectKey: z.string().describe("The project key"),
+    repositorySlug: z.string().describe("The repository slug of the pull request the file is for"),
+    sourcePath: z.string().describe("Path to the file to upload, relative to a server-configured attachment upload directory. Absolute paths and '..' segments are rejected; symlinks and non-regular files are refused."),
+    filename: z.string().optional().describe("Override for the attachment filename (defaults to the basename of sourcePath). It is also the link text of the returned markdown.")
   },
   mergePullRequest: {
     projectKey: z.string().describe("The project key"),

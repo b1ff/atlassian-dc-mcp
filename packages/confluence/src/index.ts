@@ -97,6 +97,37 @@ server.registerTool(
 );
 
 server.registerTool(
+  "confluence_getComments",
+  {
+    description: `List the comments of a page in ${confluenceInstanceType}, including replies. Each reply carries the parentId of the comment it answers.`,
+    inputSchema: z.object(confluenceToolSchemas.getComments),
+    annotations: readOnlyToolAnnotations,
+  },
+  async ({ contentId, depth, location, limit, start, bodyMode }) => {
+    const result = await confluenceService.getComments({ contentId, depth, location, limit, start, bodyMode });
+    return formatToolResponse(result);
+  }
+);
+
+server.registerTool(
+  "confluence_createComment",
+  {
+    description: `Add a comment to a page in ${confluenceInstanceType}, or reply to an existing comment by passing parentCommentId.`,
+    inputSchema: z.object(confluenceToolSchemas.createComment),
+  },
+  async ({ contentId, content, parentCommentId, containerType, output }) => {
+    const result = await confluenceService.createComment(contentId, content, parentCommentId, containerType);
+    if (result.success && result.data && output !== 'full') {
+      return formatToolResponse({
+        ...result,
+        data: shapeConfluenceMutationAck(result.data),
+      });
+    }
+    return formatToolResponse(result);
+  }
+);
+
+server.registerTool(
   "confluence_updateContent",
   {
     description: `Update existing content in ${confluenceInstanceType}. Optionally move the page by setting parentId.`,

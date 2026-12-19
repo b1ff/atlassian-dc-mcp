@@ -288,6 +288,7 @@ Add a comment to a JIRA issue in the JIRA Data Center edition instance.
 Parameters:
 - `issueKey` (string, required): The issue key (e.g., "PROJECT-123")
 - `comment` (string, required): Comment text in format suitable for JIRA Data Center edition (JIRA Wiki Markup)
+- `visibility` (optional) restricts the comment to a project role or group, e.g. `{"type":"role","value":"Developers"}` or `{"type":"group","value":"support"}`. Omit to use Jira defaults.
 
 #### 7. jira_updateIssueComment
 
@@ -297,6 +298,7 @@ Parameters:
 - `issueKey` (string, required): The issue key (e.g., "PROJECT-123")
 - `commentId` (string, required): The id of the comment to update (found via `jira_getIssueComments`)
 - `comment` (string, required): New comment text that replaces the existing body, in format suitable for JIRA Data Center edition (JIRA Wiki Markup)
+- `visibility` (optional) restricts the comment to a project role or group, e.g. `{"type":"role","value":"Developers"}` or `{"type":"group","value":"support"}`. Omit to preserve existing visibility.
 
 #### 8. jira_getTransitions
 

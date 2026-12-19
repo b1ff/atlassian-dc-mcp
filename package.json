@@ -23,23 +23,23 @@
     "debug": "node mcp-live-debug.js",
     "debug:verbose": "node mcp-live-debug.js --verbose",
     "debug:ts": "nodemon --exec tsx",
-    "publish:ci": "node scripts/version-packages.js && lerna publish from-package --yes",
+    "publish:ci": "node scripts/version-packages.js && bash scripts/publish-packages.sh",
     "lerna": "lerna"
   },
   "overrides": {
-    "tar": "7.5.22",
+    "tar": "7.5.24",
     "nx": {
-      "undici": "7.30.1"
+      "undici": "7.30.5"
     }
   },
   "devDependencies": {
-    "@modelcontextprotocol/inspector": "2.12.0",
-    "@swc/core": "1.16.20",
+    "@modelcontextprotocol/inspector": "2.13.0",
+    "@swc/core": "1.16.30",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
-    "@types/node": "22.20.5",
+    "@types/node": "22.20.8",
     "jest": "30.5.2",
-    "lerna": "10.1.1",
+    "lerna": "10.1.3",
     "nodemon": "3.1.14",
     "tsx": "4.23.15",
     "typescript": "7.0.2"
@@ -48,5 +48,5 @@
     "node": ">=22.22.2",
     "npm": ">=11.10.0 <12"
   },
-  "packageManager": "npm@11.21.1"
+  "packageManager": "npm@11.21.3"
 }

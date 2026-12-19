@@ -116,6 +116,7 @@ Alternatively, you can use `BITBUCKET_API_BASE_PATH` instead of `BITBUCKET_HOST`
 - Browse branches and commits
 - Get pull request information
 - Check pull request mergeability, and merge pull requests when the operator enables it
+- Attach local files such as screenshots to pull request descriptions and comments when the operator enables it
 - Search and filter repositories
 
 ## Reference
@@ -186,6 +187,24 @@ Alternatively, you can use `BITBUCKET_API_BASE_PATH` instead of `BITBUCKET_HOST`
    The same guardrails apply as for merging: the tool activates only when the flag is set **and** at least one valid repository resolves, the allowlist is checked before any API call, and `version` is required for optimistic locking. There is no target-ref restriction — which branch a pull request would have landed on says nothing about whether abandoning it is safe.
 
    `bitbucket_reopenPullRequest` is **always registered** and needs no configuration: it restores the state a decline removed, so it is the undo path rather than a destructive one.
+
+   ### Attachment filesystem access (opt-in)
+
+   `bitbucket_uploadAttachment` reads a local file, so it is **not registered** by default. It uses the same operator-configured directories and guardrails as the Jira and Confluence upload tools; the model cannot choose or widen them:
+
+   ```
+   # Enable uploads (default: false)
+   BITBUCKET_ATTACHMENTS_UPLOAD_ENABLED=true
+
+   # Allowed roots (os path-separator list), or a single exchange directory
+   BITBUCKET_ATTACHMENTS_UPLOAD_ROOTS=/srv/bitbucket-exchange/in
+   BITBUCKET_ATTACHMENTS_DIR=/srv/bitbucket-exchange
+
+   # Hard per-file size limit in bytes (default: 25 MiB)
+   BITBUCKET_ATTACHMENTS_MAX_UPLOAD_BYTES=26214400
+   ```
+
+   The tool only activates when the flag is set **and** at least one root resolves. Requested paths are relative to a root; absolute paths, `..` segments, symlinks and non-regular files are refused.
 
    To create a personal access token:
   - In Bitbucket, select your profile picture at the bottom left
@@ -353,6 +372,20 @@ Parameters:
 - `pullRequestId` (string, required): The pull request ID
 - `version` (number, required): The current pull request version, from `bitbucket_getPullRequest`. A stale version — or a pull request that is not `DECLINED` — is rejected with a `409`.
 - `output` (string, optional): `ack` (default) or `full`
+
+#### bitbucket_uploadAttachment
+
+Upload a local file as a repository attachment — what the Bitbucket editor does when a screenshot is dropped into a pull request description or comment. Only registered when filesystem uploads are enabled (see [Attachment filesystem access](#attachment-filesystem-access-opt-in)).
+
+Parameters:
+- `projectKey` (string, required): The project key
+- `repositorySlug` (string, required): The repository slug of the pull request the file is for
+- `sourcePath` (string, required): Path to the file, relative to a configured upload root
+- `filename` (string, optional): Attachment filename, also used as the link text. Defaults to the basename of `sourcePath`
+
+The response carries the attachment `id`, its `attachment:<repositoryId>/<attachmentId>` reference as `href`, and ready-to-paste `markdown` (`![name](attachment:…)` for images, `[name](attachment:…)` otherwise). The attachment is not shown anywhere until that markdown is put into a description with `bitbucket_updatePullRequest` or into a comment with `bitbucket_postPullRequestComment`.
+
+Bitbucket has no REST resource for uploading attachments: the tool posts to the web application's `/projects/{projectKey}/repos/{repositorySlug}/attachments` resource, the REST base path without its trailing `/rest`, so `BITBUCKET_API_BASE_PATH` must end with `/rest` for this tool. That resource answers `Accept: application/json` with `405`, so the request sends `Accept: */*` like the web editor.
 
 #### 12. bitbucket_getBranchDiff
 

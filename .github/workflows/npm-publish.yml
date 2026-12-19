@@ -31,6 +31,8 @@ jobs:
         run: npm run build
       - name: Test
         run: npm test
+      - name: Test MCP registry publishing
+        run: node --test scripts/register-mcp.test.js
 
   publish-npm:
     needs: build

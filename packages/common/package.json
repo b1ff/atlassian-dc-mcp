@@ -1,6 +1,6 @@
 {
   "name": "@atlassian-dc-mcp/common",
-  "version": "0.43.2",
+  "version": "0.46.0",
   "main": "build/index.js",
   "type": "module",
   "private": false,
@@ -26,10 +26,10 @@
     "dev": "nodemon --exec tsx src/index.ts"
   },
   "dependencies": {
-    "@inquirer/prompts": "7.10.1",
-    "dotenv": "18.0.9",
+    "@inquirer/prompts": "8.8.2",
+    "dotenv": "18.0.10",
     "zod": "4.6.7",
-    "@modelcontextprotocol/server": "2.4.0"
+    "@modelcontextprotocol/server": "2.5.0"
   },
   "publishConfig": {
     "access": "public"
@@ -40,6 +40,6 @@
     "npm": ">=11.10.0 <12"
   },
   "devDependencies": {
-    "@modelcontextprotocol/core": "2.4.0"
+    "@modelcontextprotocol/core": "2.5.0"
   }
 }

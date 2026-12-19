@@ -12,7 +12,7 @@ interface TestComment {
   id: number;
   version: number;
   text: string;
-  author: ReturnType<typeof createUser>;
+  author: Omit<ReturnType<typeof createUser>, 'emailAddress'> & { emailAddress?: string };
   createdDate: number;
   updatedDate: number;
   comments: TestComment[];
@@ -49,6 +49,11 @@ function createUser(name: string, id: number, displayName: string) {
       self: [{ href: `https://bitbucket.company.local/users/${name}` }]
     }
   };
+}
+
+function createServiceUser(name: string, id: number, displayName: string) {
+  const { emailAddress: _emailAddress, ...user } = createUser(name, id, displayName);
+  return { ...user, type: "SERVICE" };
 }
 
 function createComment(overrides: Partial<TestComment> = {}): TestComment {
@@ -115,6 +120,9 @@ describe('PR Comment Mapper', () => {
 
       const expectedResult = {
         isLastPage: true,
+        start: 0,
+        limit: 100,
+        nextPageStart: null,
         activities: [
           {
             id: 1001,
@@ -535,12 +543,44 @@ describe('PR Comment Mapper', () => {
       expect(JSON.parse(formatToolResponse(result).content[0].text)).toBeTruthy();
     });
 
+    it('should keep activities and comments by service users that have no email address', () => {
+      const bot = createServiceUser('access-token-user/1/1', 900, 'Access Token User - Project');
+      const response: BitbucketPRApiResponse = {
+        ...validPRResponse,
+        values: [
+          {
+            id: 1003,
+            createdDate: 1600000002000,
+            user: bot,
+            action: "COMMENTED",
+            commentAction: "ADDED",
+            comment: createComment({ id: 2003, text: "Review finding", author: bot })
+          },
+          openedActivity
+        ]
+      };
+
+      const result = simplifyBitbucketPRComments(response) as SimplifiedPRResponse;
+
+      expect(result.activities).toHaveLength(2);
+      expect(result.activities[0]).toMatchObject({
+        id: 1003,
+        user: { name: 'access-token-user/1/1', displayName: 'Access Token User - Project' },
+        comment: { id: 2003, text: "Review finding" }
+      });
+      expect(result.summary.commentCount).toBe(1);
+      expect(getCommentSummary(response)).toEqual([
+        expect.stringContaining('Review finding')
+      ]);
+    });
+
     it('should handle malformed input gracefully', () => {
       const malformedInput = { invalid: 'data' } as any;
       const result = simplifyBitbucketPRComments(malformedInput) as SimplifiedPRResponse;
 
       const expectedResult = {
         isLastPage: true,
+        nextPageStart: null,
         activities: [],
         summary: {
           totalActivities: 0,
@@ -567,6 +607,9 @@ describe('PR Comment Mapper', () => {
 
       const expectedResult = {
         isLastPage: true,
+        start: 0,
+        limit: 100,
+        nextPageStart: null,
         activities: [],
         summary: {
           totalActivities: 0,

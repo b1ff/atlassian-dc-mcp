@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { connectServer, createMcpServer, formatToolResponse, initializeRuntimeConfig, readOnlyToolAnnotations } from '@atlassian-dc-mcp/common';
+import { connectServer, createMcpServer, formatToolResponse, initializeRuntimeConfig, readOnlyToolAnnotations, resolveAttachmentGateway } from '@atlassian-dc-mcp/common';
 import { BitbucketService, bitbucketToolSchemas } from './bitbucket-service.js';
-import { getBitbucketRuntimeConfig, getDefaultPageSize } from './config.js';
+import { BITBUCKET_PRODUCT, getBitbucketRuntimeConfig, getDefaultPageSize } from './config.js';
 import { resolveDeclineGateway, resolveMergeGateway } from './repo-gateway.js';
 import { createRequire } from 'node:module';
 import { registerPullRequestCommentsTool } from './register-pr-comments-tool.js';
@@ -426,5 +426,28 @@ server.registerTool(
     return formatToolResponse(result);
   }
 );
+
+const attachmentGateway = resolveAttachmentGateway(BITBUCKET_PRODUCT);
+
+// Filesystem-reading upload is only registered when the operator explicitly enables it.
+if (attachmentGateway.upload.enabled) {
+  server.registerTool(
+    "bitbucket_uploadAttachment",
+    {
+      description: "Upload a local file (typically a screenshot) as a repository attachment, as the Bitbucket editor does when a file is dropped into a pull request description or comment. The file must live under the server-configured upload directory; the path is given relative to that directory. The attachment is not visible on its own: put the returned 'markdown' into the description with bitbucket_updatePullRequest, or into a comment with bitbucket_postPullRequestComment.",
+      inputSchema: z.object(bitbucketToolSchemas.uploadAttachment),
+    },
+    async ({ projectKey, repositorySlug, sourcePath, filename }) => {
+      const result = await bitbucketService.uploadAttachment({
+        projectKey,
+        repositorySlug,
+        sourcePath,
+        filename,
+        uploadSide: attachmentGateway.upload,
+      });
+      return formatToolResponse(result);
+    }
+  );
+}
 
 await connectServer(server);

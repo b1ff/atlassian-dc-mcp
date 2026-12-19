@@ -3,6 +3,44 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.46.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.45.0...v0.46.0) (2026-12-19)
+
+**Note:** Version bump only for package @atlassian-dc-mcp/jira
+
+
+
+
+
+# [0.45.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.44.0...v0.45.0) (2026-12-19)
+
+**Note:** Version bump only for package @atlassian-dc-mcp/jira
+
+
+
+
+
+# [0.44.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.5...v0.44.0) (2026-12-12)
+
+### Features
+
+* **jira:** support role and group visibility on issue comments ([2ff015f](https://github.com/b1ff/atlassian-dc-mcp/commit/2ff015fef3d6aa2d7270bd2335aaccc82eaa898c))
+
+
+## [0.43.5](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.4...v0.43.5) (2026-12-12)
+
+**Note:** Version bump only for package @atlassian-dc-mcp/jira
+
+
+
+
+
+## [0.43.4](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.2...v0.43.4) (2026-12-12)
+
+### Bug Fixes
+
+* **release:** align versions with npm and retry duplicate provenance entries ([5e3fc92](https://github.com/b1ff/atlassian-dc-mcp/commit/5e3fc92be6f9e1e6c1eeafc62ad40b8f1c4ddf14))
+
+
 ## [0.43.2](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.43.1...v0.43.2) (2026-11-01)
 
 ### Bug Fixes

@@ -370,7 +370,7 @@ cd atlassian-dc-mcp
 
 This project is structured as an npm monorepo using workspaces. The workspaces are organized in the `packages/` directory, with separate packages for each Atlassian product integration.
 
-CI builds and tests on the minimum supported Node.js version, 22.22.2, with npm 11.21.1. Builds use TypeScript 7 and check
+CI builds and tests on the minimum supported Node.js version, 22.22.2, with npm 11.21.3. Builds use TypeScript 7 and check
 both source files and tests. Jest uses SWC to transform TypeScript tests.
 Development and inspector commands use `tsx` to run TypeScript.
 
@@ -380,7 +380,7 @@ third-party releases to be at least seven days old. Install npm 11 before
 installing dependencies:
 
 ```bash
-npm install --global npm@11.21.1
+npm install --global npm@11.21.3
 ```
 
 ### Installing Dependencies

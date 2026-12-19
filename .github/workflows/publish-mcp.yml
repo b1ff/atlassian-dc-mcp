@@ -6,6 +6,11 @@ on:
 
 jobs:
   publish-mcp:
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [jira, confluence, bitbucket]
+    timeout-minutes: 35
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -21,7 +26,7 @@ jobs:
           node-version: "lts/*"
 
       - name: Sync versions between package.json and server.json
-        run: node scripts/sync-versions.js
+        run: node scripts/sync-versions.js ${{ matrix.package }}
 
       - name: Publish to MCP Registry
-        run: ./scripts/publish-mcp.sh
+        run: ./scripts/publish-mcp.sh ${{ matrix.package }}
