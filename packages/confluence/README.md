@@ -49,7 +49,8 @@ Available flags: `--host`/`-H`, `--api-base-path`/`-b`, `--token`/`-t`, `--defau
 - Search for content using CQL (Confluence Query Language)
 - Create new content (pages, blog posts)
 - Update existing content
-- List page comments and add comments or replies
+- List page comments and add comments or replies, including replies to inline comments
+- Resolve or reopen inline comment threads
 
 ## Setup
 
@@ -287,7 +288,7 @@ Parameters:
 
 #### 8. confluence_getComments
 
-List the comments of a page (or blog post), including replies. Each comment comes back as `{ id, parentId?, location?, author?, created?, body? }`, where `parentId` is the id of the comment a reply answers (absent on top-level comments). When more comments are available, the result carries `nextStart` to pass as `start`.
+List the comments of a page (or blog post), including replies. Each comment comes back as `{ id, parentId?, location?, resolution?, selection?, markerRef?, author?, created?, body? }`, where `parentId` is the id of the comment a reply answers (absent on top-level comments). A comment that starts an inline thread also carries `resolution` (`open`, `resolved`, `reopened`, or `dangling` when the text it was made on is gone), `selection` (the text it was made on) and `markerRef` (the `ac:ref` of the `ac:inline-comment-marker` around that text in the page's storage body). When more comments are available, the result carries `nextStart` to pass as `start`.
 
 Parameters:
 - `contentId` (string, required): ID of the page (or blog post) whose comments to list
@@ -304,6 +305,14 @@ Add a comment to a page (or blog post), or reply to an existing comment on it.
 Parameters:
 - `contentId` (string, required): ID of the page (or blog post) to comment on
 - `content` (string, required): Comment body in Confluence Data Center's storage format, e.g. `<p>Looks good</p>`
-- `parentCommentId` (string, optional): ID of the comment to reply to. It must be a comment on the same page; `confluence_getComments` lists the ids. Omit for a top-level comment.
+- `parentCommentId` (string, optional): ID of the comment to reply to. It must be a comment on the same page; `confluence_getComments` lists the ids. A reply to an inline comment joins its inline thread. Omit for a top-level comment.
 - `containerType` (`page` | `blogpost`, optional): Content type of `contentId`. Defaults to `page`.
-- `output` (`ack` | `full`, optional): Return a compact acknowledgement or the full API response. Defaults to `ack`.
+- `output` (`ack` | `full`, optional): Return a compact acknowledgement or the full API response. Defaults to `ack`. The acknowledgement carries the `location` (`footer` or `inline`) the comment was stored at.
+
+#### 10. confluence_resolveComment
+
+Resolve or reopen an inline comment thread. It calls the endpoint the Confluence UI uses (`/rest/inlinecomments/1.0`), which is not part of the documented REST API.
+
+Parameters:
+- `commentId` (string, required): ID of the top-level inline comment that starts the thread
+- `resolved` (boolean, required): `true` resolves the thread, `false` reopens it

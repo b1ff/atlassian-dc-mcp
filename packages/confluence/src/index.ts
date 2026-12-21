@@ -91,7 +91,7 @@ server.tool(
 
 server.tool(
   "confluence_getComments",
-  `List the comments of a page in ${confluenceInstanceType}, including replies. Each reply carries the parentId of the comment it answers.`,
+  `List the comments of a page in ${confluenceInstanceType}, including replies. Each reply carries the parentId of the comment it answers. Inline comments also carry their resolution status, the selected text and its marker.`,
   confluenceToolSchemas.getComments,
   readOnlyToolAnnotations,
   async ({ contentId, depth, location, limit, start, bodyMode }) => {
@@ -112,6 +112,16 @@ server.tool(
         data: shapeConfluenceMutationAck(result.data),
       });
     }
+    return formatToolResponse(result);
+  }
+);
+
+server.tool(
+  "confluence_resolveComment",
+  `Resolve or reopen an inline comment thread on a page in ${confluenceInstanceType}.`,
+  confluenceToolSchemas.resolveComment,
+  async ({ commentId, resolved }) => {
+    const result = await confluenceService.resolveComment(commentId, resolved);
     return formatToolResponse(result);
   }
 );

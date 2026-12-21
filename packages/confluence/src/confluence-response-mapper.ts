@@ -127,11 +127,19 @@ export function shapeConfluenceComment(comment: any, bodyMode: ConfluenceBodyMod
   const parentId = comment?.ancestors?.[0]?.id;
   const location = comment?.extensions?.location;
   const author = comment?.history?.createdBy;
+  // Confluence also returns a resolution ("open") and empty inline properties for replies and page comments;
+  // only the comment that starts an inline thread carries the real ones.
+  const startsInlineThread = location === 'inline' && parentId === undefined;
+  const resolution = startsInlineThread ? comment?.extensions?.resolution?.status : undefined;
+  const inline = startsInlineThread ? comment?.extensions?.inlineProperties : undefined;
 
   return {
     id: comment?.id,
     ...(parentId !== undefined ? { parentId } : {}),
     ...(typeof location === 'string' ? { location } : {}),
+    ...(typeof resolution === 'string' ? { resolution } : {}),
+    ...(typeof inline?.originalSelection === 'string' ? { selection: inline.originalSelection } : {}),
+    ...(typeof inline?.markerRef === 'string' ? { markerRef: inline.markerRef } : {}),
     ...(author ? { author: author.displayName ?? author.username } : {}),
     ...(typeof comment?.history?.createdDate === 'string' ? { created: comment.history.createdDate } : {}),
     ...shapeCommentBody(comment, bodyMode),
@@ -159,6 +167,7 @@ export function shapeConfluenceMutationAck(content: any) {
     ...(typeof content?.title === 'string' ? { title: content.title } : {}),
     ...(typeof content?.space?.key === 'string' ? { spaceKey: content.space.key } : {}),
     ...(content?.version?.number !== undefined ? { version: content.version.number } : {}),
+    ...(typeof content?.extensions?.location === 'string' ? { location: content.extensions.location } : {}),
     ...(url ? { url } : {}),
   };
 }
