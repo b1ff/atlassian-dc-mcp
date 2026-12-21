@@ -16,6 +16,7 @@ import {
 import { AttachmentService, IssueLinkService, IssueLinkTypeService, IssueService, MyselfService, OpenAPI, SearchService } from './jira-client/index.js';
 import { request as __request } from './jira-client/core/request.js';
 import type { StringList } from './jira-client/models/StringList.js';
+import type { UserBean } from './jira-client/models/UserBean.js';
 import { getDefaultPageSize, getMissingConfig, JIRA_PRODUCT } from './config.js';
 import {
   createVersion,
@@ -210,6 +211,16 @@ export class JiraService {
       }
       return IssueService.doTransition(params.issueKey, requestBody);
     }, 'Error transitioning issue');
+  }
+
+  // The dedicated assignee endpoint only needs the "Assign Issues" permission, so it works
+  // even when the assignee field is not on the project's edit screen (where editIssue fails).
+  async assignIssue(issueKey: string, assignee: string) {
+    const name = assignee.trim() === '' ? null : assignee.trim();
+    return handleApiOperation(
+      () => IssueService.assign(issueKey, { name } as UserBean),
+      'Error assigning issue'
+    );
   }
 
   async uploadAttachment(issueKey: string, sourcePath: string, uploadSide: AttachmentGatewaySide, filename?: string) {
@@ -447,6 +458,10 @@ export const jiraToolSchemas = {
     transitionId: z.string().describe("The ID of the transition to perform. Use jira_getTransitions to find available transitions and their IDs."),
     fields: z.record(z.string(), z.any()).optional().describe("Optional fields required by the transition screen. Use jira_getTransitions to see which fields are available for each transition."),
     customFields: z.record(z.string(), z.any()).optional().describe("Optional fields merged into the JIRA transition payload. Can be used for update operations such as comments. Example: {'update': {'comment': [{'add': {'body': 'text'}}]}}")
+  },
+  assignIssue: {
+    issueKey: z.string().describe("JIRA issue key (e.g., PROJ-123)"),
+    assignee: z.string().describe("Username (login name) of the user to assign the issue to (e.g., 'john.doe'). Pass an empty string to unassign the issue, or '-1' to apply the project's default (automatic) assignee.")
   },
   uploadAttachment: {
     issueKey: z.string().describe("JIRA issue key (e.g., PROJ-123)"),

@@ -355,7 +355,15 @@ Remove yourself (the authenticated user) as a watcher from a JIRA issue in the J
 Parameters:
 - `issueKey` (string, required): The issue key (e.g., "PROJECT-123")
 
-#### 15. jira_getProjectVersions
+#### 15. jira_assignIssue
+
+Assign a JIRA issue to a user, or unassign it, in the JIRA Data Center edition instance. Uses the dedicated `PUT /rest/api/2/issue/{issueKey}/assignee` endpoint, which only requires the "Assign Issues" permission: it works in any status and does not need the assignee field on the edit or transition screen (where `jira_updateIssue` fails with "Field 'assignee' cannot be set").
+
+Parameters:
+- `issueKey` (string, required): The issue key (e.g., "PROJECT-123")
+- `assignee` (string, required): Username (login name) of the new assignee (e.g., "john.doe"). Pass an empty string to unassign, or `"-1"` to apply the project's default (automatic) assignee.
+
+#### 16. jira_getProjectVersions
 
 List the versions (releases) of a JIRA project in the JIRA Data Center edition instance. Jira Data Center ignores name and status filters on its version endpoint, so the server fetches the project's versions once and filters, sorts and pages them itself. The self link and the locale-formatted dates (`userReleaseDate`, `userStartDate`) are left out of the response.
 
@@ -368,14 +376,14 @@ Parameters:
 - `startAt` (number, optional): Index of the first matching version to return
 - `maxResults` (number, optional): Maximum number of versions to return. Defaults to `JIRA_DEFAULT_PAGE_SIZE` or `25`.
 
-#### 16. jira_getVersion
+#### 17. jira_getVersion
 
 Get a single project version by its id from the JIRA Data Center edition instance. To list the issues of a version, use `jira_searchIssues` with JQL such as `fixVersion = 10100 AND resolution = Unresolved`.
 
 Parameters:
 - `versionId` (string, required): Numeric version id (found via `jira_getProjectVersions`)
 
-#### 17. jira_createVersion
+#### 18. jira_createVersion
 
 Create a new version in a JIRA project in the JIRA Data Center edition instance.
 
@@ -388,7 +396,7 @@ Parameters:
 - `released` (boolean, optional): Whether the version is released
 - `archived` (boolean, optional): Whether the version is archived
 
-#### 18. jira_updateVersion
+#### 19. jira_updateVersion
 
 Update a project version in the JIRA Data Center edition instance: rename it, change its description or dates, release it, or archive it. Only the given fields are changed; at least one is required. To release a version, pass `released: true` together with its `releaseDate`.
 
@@ -401,7 +409,7 @@ Parameters:
 - `released` (boolean, optional): Whether the version is released
 - `archived` (boolean, optional): Whether the version is archived
 
-#### 19. jira_deleteVersion
+#### 20. jira_deleteVersion
 
 Delete a project version in the JIRA Data Center edition instance. Only registered when version deletion is enabled (see [Version deletion](#version-deletion-opt-in)). The deletion cannot be undone: the version is removed from every issue that uses it, unless its issues are moved to another version of the same project. The response reports how many issues had the version as Fix Version and Affects Version.
 
@@ -410,7 +418,7 @@ Parameters:
 - `moveFixIssuesTo` (string, optional): Numeric id of a version in the same project that receives this version's Fix Version issues. If omitted, the version is just removed from those issues.
 - `moveAffectedIssuesTo` (string, optional): Numeric id of a version in the same project that receives this version's Affects Version issues. If omitted, the version is just removed from those issues.
 
-#### 20. jira_uploadAttachment
+#### 21. jira_uploadAttachment
 
 Upload a local file as an attachment to a JIRA issue. Only registered when filesystem uploads are enabled (see [Attachment filesystem access](#attachment-filesystem-access-opt-in)).
 
@@ -419,7 +427,7 @@ Parameters:
 - `sourcePath` (string, required): Path to the file to upload, **relative to a server-configured upload directory**. Absolute paths and `..` segments are rejected; symlinks and non-regular files are refused.
 - `filename` (string, optional): Override for the attachment filename (defaults to the basename of `sourcePath`)
 
-#### 21. jira_downloadAttachment
+#### 22. jira_downloadAttachment
 
 Download attachment(s) from a JIRA issue, by issue key (optionally filtered by filename) or by a single attachment id. Returns metadata only unless `returnContent` asks for the bytes — as data with `base64`/`text`, or as a viewable image with `image`. Useful for inspecting a file, looking at a screenshot or mockup, or moving a file elsewhere (e.g. re-uploading to a Confluence page). When filesystem downloads are enabled (see [Attachment filesystem access](#attachment-filesystem-access-opt-in)), it can also save into the server-configured download directory.
 
