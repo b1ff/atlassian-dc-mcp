@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.47.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.46.0...v0.47.0) (2026-12-21)
+
+### Features
+
+* **jira:** add jira_assignIssue tool ([aa7532b](https://github.com/b1ff/atlassian-dc-mcp/commit/aa7532bfa7a79619fdb3384921f6a5dc84eeb403))
+
+
 # [0.46.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.45.0...v0.46.0) (2026-12-19)
 
 ### Features
