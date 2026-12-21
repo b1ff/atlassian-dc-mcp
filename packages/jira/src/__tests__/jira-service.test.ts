@@ -22,6 +22,7 @@ jest.mock('../jira-client/index.js', () => ({
     updateComment: jest.fn(),
     addWatcher1: jest.fn(),
     removeWatcher1: jest.fn(),
+    assign: jest.fn(),
   },
   SearchService: {
     searchUsingSearchRequest: jest.fn(),
@@ -639,6 +640,43 @@ describe('JiraService', () => {
 
       expect(result.success).toBe(false);
       expect(result.error).toBe('Issue does not exist');
+    });
+  });
+
+  describe('assignIssue', () => {
+    it('should assign the issue to the given username', async () => {
+      (IssueService.assign as jest.Mock).mockResolvedValue(undefined);
+
+      const result = await jiraService.assignIssue(mockIssueKey, 'jdoe');
+
+      expect(result.success).toBe(true);
+      expect(IssueService.assign).toHaveBeenCalledWith(mockIssueKey, { name: 'jdoe' });
+    });
+
+    it('should pass the automatic assignee marker through', async () => {
+      (IssueService.assign as jest.Mock).mockResolvedValue(undefined);
+
+      await jiraService.assignIssue(mockIssueKey, '-1');
+
+      expect(IssueService.assign).toHaveBeenCalledWith(mockIssueKey, { name: '-1' });
+    });
+
+    it('should unassign the issue when the assignee is empty', async () => {
+      (IssueService.assign as jest.Mock).mockResolvedValue(undefined);
+
+      const result = await jiraService.assignIssue(mockIssueKey, '  ');
+
+      expect(result.success).toBe(true);
+      expect(IssueService.assign).toHaveBeenCalledWith(mockIssueKey, { name: null });
+    });
+
+    it('should handle API errors gracefully', async () => {
+      (IssueService.assign as jest.Mock).mockRejectedValue(new Error('User cannot be assigned issues'));
+
+      const result = await jiraService.assignIssue(mockIssueKey, 'jdoe');
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('User cannot be assigned issues');
     });
   });
 });

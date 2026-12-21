@@ -134,6 +134,16 @@ server.tool(
 );
 
 server.tool(
+  "jira_assignIssue",
+  `Assign a JIRA issue to a user (or unassign it) in the ${jiraInstanceType} via the dedicated assignee endpoint. Works in any status and does not require the assignee field to be on the edit or transition screen, so prefer it over jira_updateIssue/jira_transitionIssue for changing the assignee. Requires the 'Assign Issues' permission.`,
+  jiraToolSchemas.assignIssue,
+  async ({ issueKey, assignee }) => {
+    const result = await jiraService.assignIssue(issueKey, assignee);
+    return formatToolResponse(result);
+  }
+);
+
+server.tool(
   "jira_getIssueLinkTypes",
   `Get the list of available issue link types (e.g. Blocks, Relates, Duplicate) in the ${jiraInstanceType}. Use this to discover valid link type names before calling jira_linkIssues.`,
   jiraToolSchemas.getIssueLinkTypes,
