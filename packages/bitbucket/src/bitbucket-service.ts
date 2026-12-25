@@ -8,6 +8,7 @@ import { cleanCodeSearchSnippets, describeUnhonoredQuery } from './code-search-m
 import { CompareDiffResponse, formatCompareDiffAsUnified } from './compare-diff-mapper.js';
 import { BITBUCKET_PRODUCT, getDefaultPageSize, getMissingConfig } from './config.js';
 import { fetchPullRequestBuilds } from './pr-builds.js';
+import { reactToPullRequestComment, type CommentReactionParams } from './pr-comment-reactions.js';
 import { uploadRepositoryAttachment, type UploadAttachmentParams } from './repo-attachments.js';
 import { fetchMergeability, mergePullRequest, type MergePullRequestParams } from './pr-merge.js';
 import {
@@ -606,6 +607,15 @@ export class BitbucketService {
     }
 
     return result;
+  }
+
+  /**
+   * Add or remove the current user's emoticon reaction on a pull request comment.
+   * @param params The comment, the emoticon shortcut and the action ('add' by default)
+   * @returns Promise with a compact acknowledgement
+   */
+  async reactToPullRequestComment(params: CommentReactionParams) {
+    return reactToPullRequestComment(params);
   }
 
   /**
@@ -1355,6 +1365,14 @@ export const bitbucketToolSchemas = {
     severity: z.enum(['NORMAL', 'BLOCKER']).optional().describe("New severity. Use 'BLOCKER' to convert a comment into a task, 'NORMAL' to convert it back."),
     threadResolved: z.boolean().optional().describe("Thread resolution. Set true to resolve the comment thread (the 'Resolve' button) or false to reopen it. Independent of state: a BLOCKER comment's task state and its thread resolution can differ."),
     output: z.enum(['ack', 'full']).optional().describe("Return a compact acknowledgement or the full API response. Defaults to ack.")
+  },
+  reactToPullRequestComment: {
+    projectKey: z.string().describe("The project key"),
+    repositorySlug: z.string().describe("The repository slug"),
+    pullRequestId: z.string().describe("The pull request ID"),
+    commentId: z.string().regex(/^\d+$/).describe("The ID of the comment to react to. Get it from bitbucket_getPR_CommentsAndAction."),
+    emoticon: z.string().regex(/^(:[\w+-]+:|[\w+-]+)$/).describe("Emoticon shortcut, e.g. 'thumbsup', 'thumbsdown', 'heart' or 'tada'. Not the emoji character itself."),
+    action: z.enum(['add', 'remove']).optional().describe("'add' (default) puts your reaction on the comment, 'remove' takes it back.")
   },
   getUser: {
     userSlug: z.string().optional().describe("Exact slug of the user to look up (e.g. 'tdepole'). Use this to confirm a known slug or fetch a user's details."),

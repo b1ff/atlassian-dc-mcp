@@ -183,6 +183,16 @@ server.tool(
 );
 
 server.tool(
+  "bitbucket_reactToPullRequestComment",
+  "Add or remove an emoji reaction (e.g. thumbs up) on a pull request comment, as the authenticated user. Use it to acknowledge a comment without posting a reply.",
+  bitbucketToolSchemas.reactToPullRequestComment,
+  async ({ projectKey, repositorySlug, pullRequestId, commentId, emoticon, action }) => {
+    const result = await bitbucketService.reactToPullRequestComment({ projectKey, repositorySlug, pullRequestId, commentId, emoticon, action });
+    return formatToolResponse(result);
+  }
+);
+
+server.tool(
   "bitbucket_submitPullRequestReview",
   "Submit a pull request review, publishing all pending (draft) comments and setting the reviewer's verdict. This is equivalent to clicking 'Submit Review' in the Bitbucket UI. Use after posting comments with pending: true. To resolve userSlug: (1) check author.slug in any comment you posted this session, (2) check the reviewers/participants array from bitbucket_getPullRequest, or (3) call bitbucket_getUser with a name/email filter as a last resort.",
   bitbucketToolSchemas.submitPullRequestReview,

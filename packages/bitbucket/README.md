@@ -373,6 +373,18 @@ Parameters:
 - `version` (number, required): The current pull request version, from `bitbucket_getPullRequest`. A stale version — or a pull request that is not `DECLINED` — is rejected with a `409`.
 - `output` (string, optional): `ack` (default) or `full`
 
+#### bitbucket_reactToPullRequestComment
+
+Add or remove an emoji reaction on a pull request comment, as the authenticated user. Always available — no configuration required.
+
+Parameters:
+- `projectKey` (string, required): The project key
+- `repositorySlug` (string, required): The repository slug
+- `pullRequestId` (string, required): The pull request ID
+- `commentId` (string, required): The comment ID, from `bitbucket_getPR_CommentsAndAction`
+- `emoticon` (string, required): Emoticon shortcut, e.g. `thumbsup`, `heart` or `tada` (`:thumbsup:` works too), not the emoji character itself
+- `action` (string, optional): `add` (default) or `remove`
+
 #### bitbucket_uploadAttachment
 
 Upload a local file as a repository attachment — what the Bitbucket editor does when a screenshot is dropped into a pull request description or comment. Only registered when filesystem uploads are enabled (see [Attachment filesystem access](#attachment-filesystem-access-opt-in)).
