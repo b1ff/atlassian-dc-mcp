@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.49.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.48.0...v0.49.0) (2026-12-26)
+
+### Bug Fixes
+
+* harden REST paths and attachment downloads ([810d16a](https://github.com/b1ff/atlassian-dc-mcp/commit/810d16a56ad67d0febe7314443d3abd9d85ec771))
+
+### Features
+
+* **confluence:** reply to inline comments and resolve them ([ba837c4](https://github.com/b1ff/atlassian-dc-mcp/commit/ba837c48079633011195e74a1f93882c6bcbdccf)), closes [#119](https://github.com/b1ff/atlassian-dc-mcp/issues/119)
+
+
 # [0.48.0](https://github.com/b1ff/atlassian-dc-mcp/compare/v0.47.0...v0.48.0) (2026-12-25)
 
 ### Features
