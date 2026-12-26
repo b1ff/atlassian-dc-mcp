@@ -30,7 +30,7 @@ function mockFetchOnce(
     };
   }
 
-  global.fetch = jest.fn().mockResolvedValue(response) as unknown as typeof fetch;
+  jest.spyOn(global, 'fetch').mockResolvedValue(response as unknown as Response);
 }
 
 describe('downloadAttachment', () => {
@@ -51,6 +51,7 @@ describe('downloadAttachment', () => {
 
     const result = await downloadAttachment({
       url: 'https://host/download/x',
+      allowedBaseUrl: 'https://host/rest',
       token: 'tok',
       filename: 'note.txt',
       options: { destination },
@@ -58,11 +59,52 @@ describe('downloadAttachment', () => {
 
     expect(global.fetch).toHaveBeenCalledWith('https://host/download/x', {
       headers: { Authorization: 'Bearer tok', 'X-Atlassian-Token': 'nocheck' },
+      redirect: 'manual',
     });
     expect(result.savedPath).toBe(destination);
     expect(result.size).toBe(11);
     expect(fs.readFileSync(destination, 'utf-8')).toBe('hello world');
     expect(result.content).toBeUndefined();
+  });
+
+  it('rejects a different download origin before fetching', async () => {
+    const fetchMock = jest.spyOn(global, 'fetch');
+    await expect(downloadAttachment({
+      url: 'https://files.example.test/report.txt',
+      allowedBaseUrl: 'https://host/rest',
+      token: 'tok',
+      filename: 'report.txt',
+    })).rejects.toThrow('configured Atlassian origin');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('follows a relative redirect on the configured origin', async () => {
+    const fetchMock = jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { Location: 'report.txt' } }))
+      .mockResolvedValueOnce(new Response('report'));
+    const result = await downloadAttachment({
+      url: 'https://host/download/x',
+      allowedBaseUrl: 'https://host/rest',
+      token: 'tok',
+      filename: 'report.txt',
+      options: { returnContent: 'text' },
+    });
+    expect(result.content).toBe('report');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenNthCalledWith(2, 'https://host/download/report.txt',
+      expect.objectContaining({ redirect: 'manual', headers: expect.objectContaining({ Authorization: 'Bearer tok' }) }));
+  });
+
+  it('rejects a redirect to a different origin without fetching it', async () => {
+    const fetchMock = jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(Response.redirect('https://files.example.test/report.txt'));
+    await expect(downloadAttachment({
+      url: 'https://host/download/x',
+      allowedBaseUrl: 'https://host/rest',
+      token: 'tok',
+      filename: 'report.txt',
+    })).rejects.toThrow('configured Atlassian origin');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('refuses to overwrite an existing destination file', async () => {
@@ -71,7 +113,7 @@ describe('downloadAttachment', () => {
     fs.writeFileSync(destination, 'original');
 
     await expect(
-      downloadAttachment({ url: 'https://host/x', token: 'tok', filename: 'exists.txt', options: { destination } }),
+      downloadAttachment({ url: 'https://host/x', allowedBaseUrl: 'https://host/rest', token: 'tok', filename: 'exists.txt', options: { destination } }),
     ).rejects.toThrow();
     expect(fs.readFileSync(destination, 'utf-8')).toBe('original');
   });
@@ -81,6 +123,7 @@ describe('downloadAttachment', () => {
 
     const result = await downloadAttachment({
       url: 'https://host/download/x',
+      allowedBaseUrl: 'https://host/rest',
       token: () => 'tok',
       filename: 'note.txt',
       options: { returnContent: 'text' },
@@ -97,6 +140,7 @@ describe('downloadAttachment', () => {
 
     const result = await downloadAttachment({
       url: 'https://host/download/x',
+      allowedBaseUrl: 'https://host/rest',
       token: 'tok',
       filename: 'blob.bin',
       options: { returnContent: 'base64' },
@@ -112,6 +156,7 @@ describe('downloadAttachment', () => {
 
     const result = await downloadAttachment({
       url: 'https://host/download/x',
+      allowedBaseUrl: 'https://host/rest',
       token: 'tok',
       filename: 'shot.png',
       options: { returnContent: 'image' },
@@ -127,6 +172,7 @@ describe('downloadAttachment', () => {
 
     const result = await downloadAttachment({
       url: 'https://host/download/x',
+      allowedBaseUrl: 'https://host/rest',
       token: 'tok',
       filename: 'big.log',
       options: { returnContent: 'text', maxInlineBytes: 5_000_000 },
@@ -141,6 +187,7 @@ describe('downloadAttachment', () => {
 
     const result = await downloadAttachment({
       url: 'https://host/download/x',
+      allowedBaseUrl: 'https://host/rest',
       token: 'tok',
       filename: 'big.txt',
       options: { returnContent: 'text', maxInlineBytes: 3 },
@@ -154,7 +201,7 @@ describe('downloadAttachment', () => {
     mockFetchOnce(Buffer.from('1234567890'), { contentLength: '10' });
 
     await expect(
-      downloadAttachment({ url: 'https://host/x', token: 'tok', filename: 'big.bin', options: { maxDownloadBytes: 5 } }),
+      downloadAttachment({ url: 'https://host/x', allowedBaseUrl: 'https://host/rest', token: 'tok', filename: 'big.bin', options: { maxDownloadBytes: 5 } }),
     ).rejects.toThrow('exceeds the configured download limit');
   });
 
@@ -162,7 +209,7 @@ describe('downloadAttachment', () => {
     mockFetchOnce(Buffer.from('1234567890'), { stream: true });
 
     await expect(
-      downloadAttachment({ url: 'https://host/x', token: 'tok', filename: 'big.bin', options: { maxDownloadBytes: 5 } }),
+      downloadAttachment({ url: 'https://host/x', allowedBaseUrl: 'https://host/rest', token: 'tok', filename: 'big.bin', options: { maxDownloadBytes: 5 } }),
     ).rejects.toThrow('exceeds the configured download limit');
   });
 
@@ -170,7 +217,7 @@ describe('downloadAttachment', () => {
     mockFetchOnce(Buffer.from('1234567890'));
 
     await expect(
-      downloadAttachment({ url: 'https://host/x', token: 'tok', filename: 'big.bin', options: { maxDownloadBytes: 5 } }),
+      downloadAttachment({ url: 'https://host/x', allowedBaseUrl: 'https://host/rest', token: 'tok', filename: 'big.bin', options: { maxDownloadBytes: 5 } }),
     ).rejects.toThrow('exceeds the configured download limit');
   });
 
@@ -178,7 +225,7 @@ describe('downloadAttachment', () => {
     mockFetchOnce(Buffer.from(''), { ok: false, status: 404, statusText: 'Not Found' });
 
     await expect(
-      downloadAttachment({ url: 'https://host/x', token: 'tok', filename: 'f.txt' }),
+      downloadAttachment({ url: 'https://host/x', allowedBaseUrl: 'https://host/rest', token: 'tok', filename: 'f.txt' }),
     ).rejects.toThrow('404 Not Found');
   });
 
@@ -186,7 +233,7 @@ describe('downloadAttachment', () => {
     mockFetchOnce(Buffer.from(''));
 
     await expect(
-      downloadAttachment({ url: 'https://host/x', token: () => undefined, filename: 'f.txt' }),
+      downloadAttachment({ url: 'https://host/x', allowedBaseUrl: 'https://host/rest', token: () => undefined, filename: 'f.txt' }),
     ).rejects.toThrow('Missing API token');
   });
 });

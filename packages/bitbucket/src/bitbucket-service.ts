@@ -3,6 +3,7 @@ import { OpenAPI, ProjectService, PullRequestsService, RepositoryService } from 
 import { RestPullRequestAssignStatusRequest } from './bitbucket-client/models/RestPullRequestAssignStatusRequest.js';
 import { request as __request } from './bitbucket-client/core/request.js';
 import { type ApiErrorResponse, handleApiOperation, resolveOpenApiBase } from '@atlassian-dc-mcp/common';
+import { encodeRepositoryPath } from './encode-repository-path.js';
 import { simplifyInboxPullRequests } from './inbox-pr-mapper.js';
 import { cleanCodeSearchSnippets, describeUnhonoredQuery } from './code-search-mapper.js';
 import { CompareDiffResponse, formatCompareDiffAsUnified } from './compare-diff-mapper.js';
@@ -259,12 +260,11 @@ export class BitbucketService {
     projectKey = projectKey.toUpperCase();
     repositorySlug = repositorySlug.toLowerCase();
     const browsePath = path.replace(/^\/+/, '');
-    const encodedBrowsePath = browsePath.split('/').map(encodeURIComponent).join('/');
     return handleApiOperation(
       () => __request(OpenAPI, {
         method: 'GET',
         url: browsePath
-          ? `/api/latest/projects/{projectKey}/repos/{repositorySlug}/browse/${encodedBrowsePath}`
+          ? `/api/latest/projects/{projectKey}/repos/{repositorySlug}/browse/${encodeRepositoryPath(browsePath)}`
           : '/api/latest/projects/{projectKey}/repos/{repositorySlug}/browse',
         path: { projectKey, repositorySlug },
         query: { at, start, limit: limit ?? this.getPageSize() },

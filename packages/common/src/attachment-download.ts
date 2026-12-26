@@ -107,6 +107,38 @@ async function readBodyWithCap(response: Response, cap: number | undefined, file
   return buffer;
 }
 
+const ATTACHMENT_REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const MAX_ATTACHMENT_REDIRECTS = 5;
+
+function requireSameOrigin(url: URL, allowedOrigin: string): URL {
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') ||
+      url.origin !== allowedOrigin || url.username || url.password) {
+    throw new Error('Attachment URL must use the configured Atlassian origin without URL credentials');
+  }
+  return url;
+}
+
+async function fetchAttachment(url: URL, token: string): Promise<Response> {
+  const allowedOrigin = url.origin;
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    // Attachment download endpoints are XSRF-protected.
+    'X-Atlassian-Token': 'nocheck',
+  };
+
+  for (let redirects = 0; ; redirects++) {
+    const response = await fetch(url.href, { headers, redirect: 'manual' });
+    if (!ATTACHMENT_REDIRECT_STATUSES.has(response.status)) return response;
+
+    const location = response.headers.get('location');
+    await response.body?.cancel();
+    if (!location) throw new Error('Attachment redirect is missing a Location header');
+    if (redirects >= MAX_ATTACHMENT_REDIRECTS) throw new Error('Too many attachment redirects');
+
+    url = requireSameOrigin(new URL(location, url), allowedOrigin);
+  }
+}
+
 /**
  * Downloads a file from an authenticated Atlassian Data Center URL using a
  * Bearer token, optionally writing it to a pre-validated destination and/or
@@ -117,6 +149,7 @@ async function readBodyWithCap(response: Response, cap: number | undefined, file
  */
 export async function downloadAttachment(params: {
   url: string;
+  allowedBaseUrl: string;
   token: string | (() => string | undefined);
   filename: string;
   mediaType?: string;
@@ -124,15 +157,9 @@ export async function downloadAttachment(params: {
 }): Promise<AttachmentDownloadResult> {
   const { url, filename, mediaType } = params;
   const options = params.options ?? {};
+  const target = requireSameOrigin(new URL(url), new URL(params.allowedBaseUrl).origin);
   const token = await resolveToken(params.token);
-
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      // Attachment download endpoints are XSRF-protected; nocheck bypasses it.
-      'X-Atlassian-Token': 'nocheck',
-    },
-  });
+  const response = await fetchAttachment(target, token);
 
   if (!response.ok) {
     throw new Error(`Failed to download attachment "${filename}": ${response.status} ${response.statusText}`);

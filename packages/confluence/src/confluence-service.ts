@@ -412,6 +412,7 @@ export class ConfluenceService {
         attachments.push(
           await downloadAttachment({
             url: this.buildDownloadUrl(downloadLink),
+            allowedBaseUrl: this.baseUrl,
             token: this.tokenProvider,
             filename: name,
             mediaType,
