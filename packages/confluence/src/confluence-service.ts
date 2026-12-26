@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { z } from 'zod';
 import { AttachmentsService, ChildContentService, ContentResourceService, OpenAPI, SearchService, UserService } from './confluence-client/index.js';
+import { request as __request } from './confluence-client/core/request.js';
 import {
   DEFAULT_MAX_ATTACHMENT_BYTES,
   downloadAttachment,
@@ -83,6 +84,7 @@ export interface ConfluenceComment {
     type: ConfluenceCommentContainerType;
   };
   ancestors?: Array<{ id: string }>;
+  extensions?: { location: 'inline' };
   body: {
     storage: {
       value: string;
@@ -91,7 +93,7 @@ export interface ConfluenceComment {
   };
 }
 
-const COMMENT_EXPAND = 'body.storage,ancestors,history';
+const COMMENT_EXPAND = 'body.storage,ancestors,history,extensions.inlineProperties,extensions.resolution';
 
 function resolveToken(token: string | (() => string | undefined), missingTokenMessage: string) {
   return async () => {
@@ -230,8 +232,38 @@ export class ConfluenceService {
     };
     if (parentCommentId) {
       comment.ancestors = [{ id: parentCommentId }];
+      const parent = await handleApiOperation(
+        () => ContentResourceService.getContentById(parentCommentId, 'version'),
+        'Error getting parent comment'
+      );
+      if (!parent.success) {
+        return parent;
+      }
+      // Without this a reply to an inline comment is stored as a page (footer) comment.
+      if ((parent.data as { extensions?: { location?: string } } | undefined)?.extensions?.location === 'inline') {
+        comment.extensions = { location: 'inline' };
+      }
     }
     return handleApiOperation(() => ContentResourceService.createContent(comment), 'Error creating comment');
+  }
+
+  /**
+   * Resolve or reopen an inline comment thread
+   * @param commentId The ID of the top-level inline comment
+   * @param resolved true to resolve the thread, false to reopen it
+   */
+  async resolveComment(commentId: string, resolved: boolean) {
+    // The content API has no resolve operation; this is the endpoint the Confluence UI calls.
+    const result = await handleApiOperation(
+      () => __request(OpenAPI, {
+        method: 'PUT',
+        url: '/rest/inlinecomments/1.0/comments/{commentId}/resolve/{resolved}/dangling/false',
+        path: { commentId, resolved },
+        headers: { 'X-Atlassian-Token': 'no-check' },
+      }),
+      'Error resolving comment'
+    );
+    return result.success ? { ...result, data: { id: commentId, resolved } } : result;
   }
 
   /**
@@ -462,7 +494,7 @@ export const confluenceToolSchemas = {
   createComment: {
     contentId: z.string().describe("ID of the page (or blog post) to comment on"),
     content: z.string().describe("Comment body in Confluence Data Center \"storage\" format (confluence XML), e.g. <p>Looks good</p>"),
-    parentCommentId: z.string().optional().describe("ID of the comment to reply to. It must be a comment on the same page; use confluence_getComments to find it. Omit for a top-level comment."),
+    parentCommentId: z.string().optional().describe("ID of the comment to reply to. It must be a comment on the same page; use confluence_getComments to find it. A reply to an inline comment joins its inline thread. Omit for a top-level comment."),
     containerType: z.enum(['page', 'blogpost']).optional().describe("Content type of contentId. Defaults to page."),
     output: z.enum(['ack', 'full']).optional().describe("Return a compact acknowledgement or the full API response. Defaults to ack.")
   },
@@ -473,6 +505,10 @@ export const confluenceToolSchemas = {
     limit: z.number().optional().describe("Maximum number of comments to return"),
     start: z.number().optional().describe("Start index for pagination"),
     bodyMode: z.enum(['storage', 'text', 'none']).optional().describe("How to return each comment body. Defaults to storage.")
+  },
+  resolveComment: {
+    commentId: z.string().describe("ID of the top-level inline comment that starts the thread (location inline, no parentId in confluence_getComments)"),
+    resolved: z.boolean().describe("true resolves the thread, false reopens it")
   },
   updateContent: {
     contentId: z.string().describe("ID of the content to update"),
