@@ -54,6 +54,7 @@ function resolveToken(token: string | (() => string | undefined), missingTokenMe
 
 export class JiraService {
   private readonly getPageSize: () => number;
+  private readonly baseUrl: string;
   private readonly tokenProvider: string | (() => string | undefined);
 
   constructor(
@@ -62,12 +63,13 @@ export class JiraService {
     apiBasePath?: string,
     getPageSize: () => number = getDefaultPageSize,
   ) {
-    OpenAPI.BASE = resolveOpenApiBase({
+    this.baseUrl = resolveOpenApiBase({
       host,
       apiBasePath,
       defaultBasePath: JIRA_PRODUCT.defaultApiBasePath ?? '/rest',
       strippableSuffixes: JIRA_PRODUCT.apiBasePathStrippableSuffixes,
     });
+    OpenAPI.BASE = this.baseUrl;
     OpenAPI.TOKEN = resolveToken(token, 'Missing required environment variable: JIRA_API_TOKEN');
     OpenAPI.VERSION = '2';
     OpenAPI.HEADERS = { 'X-Atlassian-Token': 'no-check' };
@@ -280,6 +282,7 @@ export class JiraService {
         attachments.push(
           await downloadAttachment({
             url,
+            allowedBaseUrl: this.baseUrl,
             token: this.tokenProvider,
             filename,
             mediaType: bean?.mimeType,

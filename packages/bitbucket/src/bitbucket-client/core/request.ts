@@ -2,6 +2,8 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import { encodePathSegment } from '@atlassian-dc-mcp/common';
+import { encodeRepositoryPath } from '../../encode-repository-path.js';
 import { ApiError } from './ApiError.js';
 import type { ApiRequestOptions } from './ApiRequestOptions.js';
 import type { ApiResult } from './ApiResult.js';
@@ -85,13 +87,15 @@ export const getQueryString = (params: Record<string, any>): string => {
 };
 
 const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
-    const encoder = config.ENCODE_PATH || encodeURI;
+    const encoder = config.ENCODE_PATH ?? encodePathSegment;
 
     const path = options.url
         .replace('{api-version}', config.VERSION)
         .replace(/{(.*?)}/g, (substring: string, group: string) => {
             if (options.path?.hasOwnProperty(group)) {
-                return encoder(String(options.path[group]));
+                const value = String(options.path[group]);
+                // Bitbucket's repository file routes use {path} for multiple segments.
+                return group === 'path' ? encodeRepositoryPath(value) : encoder(value);
             }
             return substring;
         });

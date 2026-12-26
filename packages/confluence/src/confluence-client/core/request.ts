@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import { encodePathSegment } from '@atlassian-dc-mcp/common';
 import { ApiError } from './ApiError.js';
 import type { ApiRequestOptions } from './ApiRequestOptions.js';
 import type { ApiResult } from './ApiResult.js';
@@ -85,7 +86,7 @@ export const getQueryString = (params: Record<string, any>): string => {
 };
 
 const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
-    const encoder = config.ENCODE_PATH || encodeURI;
+    const encoder = config.ENCODE_PATH ?? encodePathSegment;
 
     const path = options.url
         .replace('{api-version}', config.VERSION)
